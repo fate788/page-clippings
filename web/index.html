@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ee">
+  <meta name="description" content="选中读到的段落，留下原始链接、笔记和标签。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+  <title>摘页</title>
+</head>
+<body>
+  <header class="top">
+    <div class="frame top-inner">
+      <div class="wordmark"><span aria-hidden="true" class="book-mark"></span>摘页</div>
+      <span class="top-note">网页试用</span>
+    </div>
+  </header>
+  <main class="frame">
+    <header class="intro">
+      <h1>留住值得回看的段落</h1>
+      <p>选中原文，保存来源。加一点自己的理解，再导出到笔记里。</p>
+    </header>
+    <div class="layout">
+      <article class="reading" aria-labelledby="article-title">
+        <header class="article-head">
+          <span>阅读练习</span>
+          <h2 id="article-title">怎样记一条有用的摘录</h2>
+        </header>
+        <div class="text" id="article">
+          <p id="first-quote">读到值得引用的段落时，记下原文和来源。过几周重看，你仍然能知道这句话说的是什么、出自哪里。</p>
+          <p>给摘录写一句自己的理解。它可以是一个问题、一条适用条件，也可以是你想试做的下一步。</p>
+          <p>复习时先按主题找回摘录，再回到原页面核对上下文。多条来自同一篇文章的摘录可以分别保存。</p>
+        </div>
+        <div class="selection-actions">
+          <button class="button primary" type="button" id="capture">保存选中文字</button>
+          <button class="button subtle" type="button" id="example">选中示例句</button>
+        </div>
+      </article>
+      <section class="archive" aria-labelledby="library-title">
+        <header class="archive-head">
+          <div><h2 id="library-title">摘录库</h2><p id="count">0 条摘录</p></div>
+          <button class="button subtle" id="export" type="button" disabled>导出 Markdown</button>
+        </header>
+        <label class="search" for="search"><span aria-hidden="true">⌕</span><span class="sr-only">搜索摘录</span><input id="search" type="search" placeholder="搜索原文、笔记或标签"></label>
+        <div id="clippings"></div>
+      </section>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite">可以先选中示例句，再保存到摘录库。</p>
+  </main>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <form id="edit-form">
+      <div class="dialog-head"><h2 id="edit-title">整理摘录</h2><button class="button subtle" id="cancel" type="button">关闭</button></div>
+      <blockquote id="edit-quote"></blockquote>
+      <label class="field">我的笔记<textarea id="note" maxlength="3000" rows="3" placeholder="写下你为什么留下这段话"></textarea></label>
+      <label class="field">标签<input id="tags" placeholder="输入标签，用逗号分开" maxlength="160"></label>
+      <div class="dialog-actions"><button class="button subtle" id="delete" type="button">移除摘录</button><button class="button primary" type="submit">保存笔记</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

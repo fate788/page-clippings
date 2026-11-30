@@ -1,0 +1,13 @@
+{
+  "browser": "Playwright Chromium 156.0.8078.4",
+  "isolatedProfile": true,
+  "browserActionTriggered": true,
+  "exactPageTitleUrlAndSelection": true,
+  "sameExcerptDoesNotDuplicate": true,
+  "differentExcerptsOnSamePage": true,
+  "editableSelectionExcluded": true,
+  "noteAndTagsSurviveBrowserRestart": true,
+  "localSearch": true,
+  "downloadedMarkdownIncludesSourceAndNotes": true,
+  "manifestSha256": "84ae679f78424f5f852fd05979f54ffb3cfc4fa2354fa01333fb3d5e69737029"
+}

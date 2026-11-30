@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>摘录库 · 摘页</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="library.mjs"></script>
+</head>
+<body class="library">
+  <a class="skip-link" href="#search">跳到搜索</a>
+  <aside class="rail" aria-label="摘录分类">
+    <div class="brand"><img src="icons/icon-32.png" alt="" width="32" height="32"><span>摘页</span></div>
+    <nav id="tag-filter" aria-label="标签筛选">
+      <button type="button" data-tag="" class="tag-button" aria-pressed="true"><span>全部摘录</span><span></span></button>
+    </nav>
+    <p class="rail-footer"><span aria-hidden="true"></span>本机保存</p>
+  </aside>
+
+  <main class="shelf" id="main">
+    <header class="library-head">
+      <div><h1>摘录库</h1><p>保留网页上的原文和出处。</p></div>
+      <button type="button" class="plain" id="export-markdown" disabled>导出 Markdown <span aria-hidden="true">↓</span></button>
+    </header>
+    <div class="archive">
+      <section class="catalog" aria-label="搜索和摘录列表">
+        <div class="catalog-head">
+          <label class="search-field">
+            <span class="glass" aria-hidden="true"></span>
+            <span class="sr-only">搜索摘录</span>
+            <input id="search" type="search" placeholder="搜标题、原文、笔记或标签" autocomplete="off" maxlength="200">
+          </label>
+          <p id="match-count" class="match-count"></p>
+        </div>
+        <div id="clippings" class="clipping-list" aria-label="摘录"></div>
+      </section>
+
+      <section class="record" id="record" aria-label="摘录详情">
+        <div class="blank" id="empty-detail">
+          <span class="empty-icon" aria-hidden="true"></span>
+          <h2 id="empty-title">留下一段值得回看的原文</h2>
+          <p id="empty-copy">选中文字后，右键选择「保存选中文字到摘页」。</p>
+        </div>
+        <article id="record-content" hidden>
+          <div class="record-head">
+            <p id="record-time" class="record-time"></p>
+            <h2 id="record-title"></h2>
+            <a id="record-source" class="record-source" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <blockquote id="record-quote"></blockquote>
+          <form id="detail-form">
+            <label class="field" for="record-note">
+              <span>我的笔记</span>
+              <textarea id="record-note" rows="4" maxlength="2000" placeholder="写下为什么想保留这段内容"></textarea>
+            </label>
+            <label class="field" for="record-tags">
+              <span>标签</span>
+              <input id="record-tags" maxlength="600" placeholder="例如 课程资料, 项目灵感">
+              <small>用逗号分隔</small>
+            </label>
+            <div class="record-actions">
+              <button type="button" class="danger" id="delete-record">删除摘录</button>
+              <button type="submit" class="primary" id="save-detail" disabled>保存修改</button>
+            </div>
+          </form>
+        </article>
+        <p class="notice" id="library-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form method="dialog">
+      <h2 id="delete-title">删除这条摘录？</h2>
+      <p>摘录和笔记将从当前浏览器移除。</p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="plain" autofocus>保留摘录</button>
+        <button type="submit" value="delete" class="delete-confirm" id="delete-confirm">确认删除</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
