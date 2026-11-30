@@ -15,6 +15,8 @@ async function runtime(options = {}) {
     activeTab: { id: 3, title: '阅读', url: URL },
     injected: { title: '阅读', url: URL, quote: '编辑手记' },
     stored: {},
+    session: {},
+    sent: [],
     badges: [],
     scripts: [],
   };
@@ -31,10 +33,18 @@ async function runtime(options = {}) {
       onClicked: { addListener(callback) { handlers.menu = callback; } },
     },
     commands: { onCommand: { addListener(callback) { handlers.command = callback; } } },
-    tabs: { async query(query) { assert.deepEqual(query, { active: true, currentWindow: true }); return [control.activeTab]; } },
+    tabs: {
+      async query(query) { assert.deepEqual(query, { active: true, currentWindow: true }); return [control.activeTab]; },
+      async sendMessage(tabId, message, target) {
+        control.sent.push({ tabId, message, target });
+        return { started: true };
+      },
+      onRemoved: { addListener(callback) { handlers.removed = callback; } },
+    },
     scripting: {
       async executeScript(script) {
         control.scripts.push(script);
+        if (script.files) return [{ documentId: 'article-document', result: { url: control.injected.url } }];
         if (options.executeDocument) return [{ result: script.func(...script.args) }];
         return [{ result: control.injected }];
       },
@@ -45,6 +55,11 @@ async function runtime(options = {}) {
       async setTitle() {},
     },
     storage: {
+      session: {
+        async get(key) { return { [key]: structuredClone(control.session[key]) }; },
+        async set(record) { Object.assign(control.session, structuredClone(record)); },
+        async remove(key) { delete control.session[key]; },
+      },
       local: {
         async get(key) { return { [key]: structuredClone(control.stored[key]) }; },
         async set(record) {
@@ -179,6 +194,50 @@ describe('browser extension worker', () => {
     }
     assert.equal(responseSent, false);
     assert.equal((await test.send({ type: 'reset' }, library)).code, 'invalid_request');
+  });
+
+  it('authorizes inline saves for the individually enabled top document and persists context with it', async () => {
+    const test = await runtime();
+    const tab = test.control.activeTab;
+    const sender = {
+      id: EXTENSION, url: tab.url, origin: new globalThis.URL(tab.url).origin,
+      frameId: 0, tab, documentId: 'article-document', documentLifecycle: 'active',
+    };
+    const request = {
+      type: 'save-inline', url: tab.url, title: '正文', quote: '我选中了这句话。',
+      prefix: '上一句。', suffix: '下一句。',
+      token: 'a'.repeat(36),
+    };
+    assert.equal((await test.send(request, sender)).code, 'page_tools_disabled');
+    assert.equal((await test.send({ type: 'enable-page-tools' })).ok, true);
+    assert.deepEqual(test.control.scripts[0], {
+      target: { tabId: tab.id, frameIds: [0] }, world: 'ISOLATED', files: ['page-tools.js'],
+    });
+    const { message, target } = test.control.sent[0];
+    assert.equal(message.type, 'start-page-tools');
+    assert.equal(message.maximum, 5000);
+    assert.equal(message.maxContext, 120);
+    assert.deepEqual(target, { documentId: 'article-document' });
+    assert.equal((await test.send(request, sender)).code, 'page_tools_disabled');
+    request.token = message.token;
+
+    const reject = () => assert.fail('Unexpected response to disallowed inline save');
+    assert.equal(test.handlers.message(request, { ...sender, frameId: 2 }, reject), false);
+    assert.equal(test.handlers.message(request, { ...sender, id: 'foreign-extension' }, reject), false);
+    assert.equal(test.handlers.message(request, { ...sender, documentLifecycle: 'cached' }, reject), false);
+    assert.equal((await test.send(request, { ...sender, documentId: 'another-document' })).code, 'page_tools_disabled');
+    assert.equal((await test.send({ ...request, url: 'https://wrong.example/' }, sender)).code, 'invalid_selection');
+    assert.equal((await test.send({ ...request, quote: ' ' }, sender)).code, 'invalid_selection');
+
+    const result = await test.send(request, sender);
+    assert.equal(result.created, true);
+    assert.equal(result.record.url, tab.url);
+    assert.equal(result.record.prefix, request.prefix);
+    assert.equal(result.record.suffix, request.suffix);
+    assert.equal((await test.send(request, sender)).created, false);
+    test.handlers.removed(tab.id);
+    assert.equal((await test.send(request, sender)).code, 'page_tools_disabled');
+    assert.equal((await test.send({ type: 'list' })).records.length, 1);
   });
 
   it('saves only a valid top-frame context-menu selection or explicit keyboard shortcut', async () => {

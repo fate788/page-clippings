@@ -10,20 +10,21 @@
 <body class="popup">
   <header class="popup-heading">
     <div class="brand"><img src="icons/icon-32.png" alt="" width="30" height="30"><span>摘页</span></div>
-    <button type="button" id="open-library" class="ghost">打开摘录库 <span aria-hidden="true">↗</span></button>
+    <button type="button" id="open-library" class="ghost">打开引用库 <span aria-hidden="true">↗</span></button>
   </header>
   <main class="popup-content">
     <section class="capture-card" aria-labelledby="capture-title">
       <div class="capture-head">
-        <h1 id="capture-title">摘录当前页面</h1>
+        <h1 id="capture-title">引用当前网页</h1>
         <button type="button" id="reload-selection" class="text-button">重新读取</button>
       </div>
       <p id="current-title" class="current-title">正在读取当前页面</p>
       <p id="current-domain" class="source-domain" hidden></p>
-      <p id="selection-help" class="selection-help" hidden>先在页面上选中文字，可保存原文摘录。</p>
+      <button type="button" id="enable-page-tools" class="primary" disabled>在网页内摘录</button>
+      <p class="selection-help" id="selection-help">开启后圈选网页原文，点选区旁的「保存引用」。</p>
       <blockquote id="current-quote" hidden></blockquote>
       <p id="selection-limit" class="selection-help" hidden>这段选区较长，将保存前 5000 字。</p>
-      <button type="button" id="capture-button" class="primary" disabled>保存摘录</button>
+      <button type="button" id="capture-button" class="plain direct-capture" disabled>保存当前选区</button>
       <p id="popup-status" class="notice" role="status"></p>
     </section>
     <section class="recent" aria-labelledby="recent-title">

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "摘页",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "保存你选中的网页文字和出处，在本机整理并导出 Markdown。",
   "minimum_chrome_version": "109",
   "permissions": ["activeTab", "scripting", "contextMenus", "storage"],

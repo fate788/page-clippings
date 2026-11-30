@@ -6,8 +6,14 @@
   "sameExcerptDoesNotDuplicate": true,
   "differentExcerptsOnSamePage": true,
   "editableSelectionExcluded": true,
+  "explicitInlineActivation": true,
+  "inlineSaveRequiresTrustedClick": true,
+  "inlineSaveAndDuplicate": true,
+  "closeAndNavigationRemoveInlineTools": true,
+  "extractedContextCaptured": true,
+  "nativeTextFragmentScrollsToSource": true,
   "noteAndTagsSurviveBrowserRestart": true,
   "localSearch": true,
   "downloadedMarkdownIncludesSourceAndNotes": true,
-  "manifestSha256": "84ae679f78424f5f852fd05979f54ffb3cfc4fa2354fa01333fb3d5e69737029"
+  "manifestSha256": "ee651f477c557670424edc2c772ec9f3b85bddf67e8e0cc29dec10930434a621"
 }

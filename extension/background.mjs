@@ -3,6 +3,7 @@ import {
 } from './lib/model.mjs';
 
 const STORAGE_KEY = 'page-clippings.state';
+const TOOL_PREFIX = 'page-clippings.page-tools.';
 const MENU_ID = 'save-page-selection';
 const COMMAND = 'capture-selection';
 const UNSUPPORTED = '此页面暂时无法读取。请在普通网页选中文字后重新打开摘页。';
@@ -66,6 +67,8 @@ function clipDraft(raw) {
     title: clipLength(String(raw.title ?? '').trim(), LIMITS.title).value,
     url: raw.url,
     quote: clipLength(String(raw.quote ?? '').trim(), LIMITS.quote).value,
+    prefix: raw.prefix,
+    suffix: raw.suffix,
   });
 }
 
@@ -174,12 +177,76 @@ function canHandle(sender) {
   }
 }
 
+function inlineSender(sender) {
+  return sender?.id === chrome.runtime.id && sender.frameId === 0
+    && Number.isInteger(sender.tab?.id) && typeof sender.documentId === 'string'
+    && isWebPage(sender.url) && (!sender.origin || sender.origin === new URL(sender.url).origin)
+    && (!sender.tab.url || sender.tab.url === sender.url)
+    && (!sender.documentLifecycle || sender.documentLifecycle === 'active');
+}
+
+async function verifyInline(message, sender) {
+  if (message.url !== sender.url || typeof message.token !== 'string' || message.token.length !== 36
+      || typeof message.quote !== 'string' || !message.quote.trim() || message.quote.length > 2 * LIMITS.quote) {
+    throw new CaptureError('invalid_selection', '当前选区已失效，请重新选择文字。');
+  }
+  return enqueue(async () => {
+    const key = TOOL_PREFIX + sender.tab.id;
+    const permit = (await chrome.storage.session.get(key))[key];
+    if (!permit || permit.url !== sender.url || permit.documentId !== sender.documentId || permit.token !== message.token) {
+      throw new CaptureError('page_tools_disabled', '请先在当前网页开启摘录。');
+    }
+    const before = await getState();
+    const result = saveClipping(before, clipDraft({ ...message, url: sender.url }));
+    if (result.state !== before) await chrome.storage.local.set({ [STORAGE_KEY]: result.state });
+    return { record: result.item, created: result.outcome === 'saved' };
+  });
+}
+
+function enablePageTools() {
+  return enqueue(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!Number.isInteger(tab?.id) || !isWebPage(tab.url)) {
+      throw new CaptureError('unsupported_page', UNSUPPORTED);
+    }
+    let document;
+    try {
+      [document] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [0] },
+        world: 'ISOLATED',
+        files: ['page-tools.js'],
+      });
+    } catch {
+      throw new CaptureError('unsupported_page', UNSUPPORTED);
+    }
+    if (!document?.documentId || document.result?.url !== tab.url) {
+      throw new CaptureError('page_changed', '网页刚刚切换，请在当前页面重新开启。');
+    }
+    const key = TOOL_PREFIX + tab.id;
+    const token = crypto.randomUUID();
+    const permit = { token, url: tab.url, documentId: document.documentId };
+    await chrome.storage.session.set({ [key]: permit });
+    try {
+      const reply = await chrome.tabs.sendMessage(tab.id, {
+        type: 'start-page-tools', token, url: tab.url, maximum: LIMITS.quote, maxContext: LIMITS.context ?? 120,
+      }, { documentId: permit.documentId });
+      if (!reply?.started) throw new Error('Page tool did not start');
+    } catch {
+      await chrome.storage.session.remove(key);
+      throw new CaptureError('page_changed', '网页刚刚切换，请在当前页面重新开启。');
+    }
+    return {};
+  });
+}
+
 async function process(message) {
   switch (message?.type) {
     case 'capture': {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       return captureActiveTab(tab);
     }
+    case 'enable-page-tools':
+      return enablePageTools();
     case 'save':
       return save(message.draft);
     case 'list':
@@ -223,8 +290,13 @@ chrome.commands.onCommand.addListener((command, tab) => {
   if (command !== COMMAND) return;
   void saveDirect(tab, async () => (await captureActiveTab(tab)).draft);
 });
+chrome.tabs.onRemoved.addListener(tabId => {
+  void enqueue(() => chrome.storage.session.remove(TOOL_PREFIX + tabId)).catch(() => {});
+});
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (!canHandle(sender)) return false;
-  process(message).then(data => respond({ ok: true, ...data }), error => respond(responseError(error)));
+  const inline = message?.type === 'save-inline';
+  if (inline ? !inlineSender(sender) : !canHandle(sender)) return false;
+  const operation = inline ? verifyInline(message, sender) : process(message);
+  Promise.resolve(operation).then(data => respond({ ok: true, ...data }), error => respond(responseError(error)));
   return true;
 });

@@ -75,3 +75,20 @@ dialog blockquote { margin:10px 0; padding:6px 9px; border-left:3px solid #bd916
   h1 { font-size:29px; }
   .top-inner { min-height:50px; }
 }
+
+.top-note { font-weight: 520; }
+.wordmark .top-note { padding-left: 4px; }
+.article-head span { color: #795136; }
+.text h3 { font: 700 13px/1.3 "Microsoft YaHei UI","PingFang SC",sans-serif; color:#334c6c; margin: 16px 0 5px; }
+.text p { cursor:text; }
+.text p+p { margin-top:0; }
+.text p:focus { outline:none; }
+.text p::selection { background:#f3dc9d; }
+.hint { align-self:center; font: 12px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif; color:var(--muted); }
+.inline-capture { position: absolute; left: 0; top: 0; z-index: 5; box-shadow: 0 4px 16px #192d4c55; min-height: 36px; }
+.inline-capture::before { content:"+"; margin-right:5px; }
+.archive .status { border-top:1px solid var(--line); margin-top:14px; padding:7px 0 0; }
+.clip { padding:10px 2px; }
+::highlight(clippings-source) { background:#f4d38b; color:#282a2d; }
+.located-fallback { background:#f4e3be; }
+@media(max-width:420px){.wordmark .top-note{display:none;} .intro p{font-size:13px;} .reading{padding:14px;}}

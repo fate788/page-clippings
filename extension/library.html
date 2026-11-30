@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>摘录库 · 摘页</title>
+  <title>引用库 · 摘页</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="library.mjs"></script>
 </head>
@@ -19,7 +19,7 @@
 
   <main class="shelf" id="main">
     <header class="library-head">
-      <div><h1>摘录库</h1><p>保留网页上的原文和出处。</p></div>
+      <div><h1>引用库</h1><p>把原文和出处带进方案、评审和学习笔记。</p></div>
       <button type="button" class="plain" id="export-markdown" disabled>导出 Markdown <span aria-hidden="true">↓</span></button>
     </header>
     <div class="archive">
@@ -38,24 +38,28 @@
       <section class="record" id="record" aria-label="摘录详情">
         <div class="blank" id="empty-detail">
           <span class="empty-icon" aria-hidden="true"></span>
-          <h2 id="empty-title">留下一段值得回看的原文</h2>
-          <p id="empty-copy">选中文字后，右键选择「保存选中文字到摘页」。</p>
+          <h2 id="empty-title">引用库还没有资料</h2>
+          <p id="empty-copy">在网页打开摘页，点「在网页内摘录」。选中文字后，就能在选区旁保存引用。</p>
         </div>
         <article id="record-content" hidden>
           <div class="record-head">
             <p id="record-time" class="record-time"></p>
             <h2 id="record-title"></h2>
-            <a id="record-source" class="record-source" target="_blank" rel="noopener noreferrer"></a>
+            <div class="source-actions">
+              <a id="record-source" class="record-source" target="_blank" rel="noopener noreferrer"></a>
+              <a id="locate-source" class="record-source" target="_blank" rel="noopener noreferrer" title="网页内容变化时，浏览器可能无法找到原句" hidden>尝试定位原文 <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
           <blockquote id="record-quote"></blockquote>
+          <div class="citation-actions"><button type="button" class="ghost" id="copy-citation" title="复制已保存的原文、出处、笔记和标签">复制 Markdown 引用</button></div>
           <form id="detail-form">
             <label class="field" for="record-note">
               <span>我的笔记</span>
-              <textarea id="record-note" rows="4" maxlength="2000" placeholder="写下为什么想保留这段内容"></textarea>
+              <textarea id="record-note" rows="4" maxlength="2000" placeholder="这条原文能支持哪个结论？还需要核实什么？"></textarea>
             </label>
             <label class="field" for="record-tags">
               <span>标签</span>
-              <input id="record-tags" maxlength="600" placeholder="例如 课程资料, 项目灵感">
+              <input id="record-tags" maxlength="600" placeholder="例如 方案评审, 资料待核对">
               <small>用逗号分隔</small>
             </label>
             <div class="record-actions">
@@ -76,6 +80,14 @@
         <button type="submit" value="cancel" class="plain" autofocus>保留摘录</button>
         <button type="submit" value="delete" class="delete-confirm" id="delete-confirm">确认删除</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="citation-dialog" aria-labelledby="citation-title">
+    <form method="dialog">
+      <h2 id="citation-title">Markdown 引用</h2>
+      <p id="citation-help">选中下面的内容后复制。</p>
+      <textarea id="citation-text" aria-labelledby="citation-title" aria-describedby="citation-help" rows="9" readonly></textarea>
+      <div class="dialog-actions"><button type="submit" class="plain">关闭</button></div>
     </form>
   </dialog>
 </body>

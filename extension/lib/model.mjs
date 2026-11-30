@@ -1,4 +1,4 @@
-export const LIMITS = Object.freeze({ title: 300, url: 4096, quote: 5000, note: 2000, tags: 12, tag: 32 });
+export const LIMITS = Object.freeze({ title: 300, url: 4096, quote: 5000, note: 2000, tags: 12, tag: 32, context: 120 });
 
 export class ClippingError extends Error {
   constructor(code, message) {
@@ -71,7 +71,24 @@ export function normalizeDraft(input) {
     quote: asText(input.quote ?? '', '摘录', LIMITS.quote),
     note: asText(input.note ?? '', '笔记', LIMITS.note),
     tags: normalizeTags(input.tags ?? []),
+    ...normalizeAnchor(input),
   };
+}
+
+function normalizeAnchor(input) {
+  const anchor = {};
+  for (const field of ['prefix', 'suffix']) {
+    if (input[field] === undefined || input[field] === null) continue;
+    const value = asText(input[field], '定位上下文', LIMITS.context);
+    if (value) anchor[field] = value;
+  }
+  if (input.position !== undefined && input.position !== null) {
+    if (!Number.isSafeInteger(input.position) || input.position < 0) {
+      throw new ClippingError('invalid_position', '摘录位置无效。');
+    }
+    anchor.position = input.position;
+  }
+  return anchor;
 }
 
 function createdAt(value) {
@@ -83,7 +100,15 @@ function createdAt(value) {
 export function saveClipping(state, input, { id = globalThis.crypto.randomUUID(), now = Date.now() } = {}) {
   const draft = normalizeDraft(input);
   const existing = state.items.find(item => item.url === draft.url && item.quote === draft.quote);
-  if (existing) return { state, item: existing, outcome: 'duplicate' };
+  if (existing) {
+    // Re-capturing a legacy excerpt can add context without replacing its notes.
+    if (!existing.prefix && !existing.suffix && (draft.prefix || draft.suffix)) {
+      const item = { ...existing, ...normalizeAnchor(draft) };
+      const items = state.items.map(saved => saved.id === existing.id ? item : saved);
+      return { state: { ...state, items }, item, outcome: 'duplicate' };
+    }
+    return { state, item: existing, outcome: 'duplicate' };
+  }
 
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/u.test(id) || state.items.some(item => item.id === id)) {
     throw new ClippingError('invalid_id', '摘录编号无效或已存在。');
@@ -139,18 +164,43 @@ function asQuote(value) {
   return value.split('\n').map(line => '> ' + markdownText(line)).join('\n');
 }
 
+export function formatCitation(item) {
+  const url = normalizeUrl(item.url).replace(/&/gu, '&amp;');
+  const lines = [
+    '## ' + markdownText(item.title.replace(/[\r\n\t]+/gu, ' ')),
+    '[打开原网页](<' + url + '>)',
+    '保存于 ' + createdAt(item.createdAt).slice(0, 10) + ' UTC',
+  ];
+  if (item.quote) lines.push(asQuote(item.quote));
+  if (item.note) lines.push('**笔记**\n\n' + asQuote(item.note));
+  if (item.tags.length) lines.push('标签 ' + item.tags.map(markdownText).join(' · '));
+  return lines.join('\n\n');
+}
+
 export function exportMarkdown(items) {
-  const sections = items.map(item => {
-    const url = normalizeUrl(item.url).replace(/&/gu, '&amp;');
-    const lines = [
-      '## ' + markdownText(item.title.replace(/[\r\n\t]+/gu, ' ')),
-      '[打开原网页](<' + url + '>)',
-      '保存于 ' + createdAt(item.createdAt).slice(0, 10) + ' UTC',
-    ];
-    if (item.quote) lines.push(asQuote(item.quote));
-    if (item.note) lines.push('**笔记**\n\n' + asQuote(item.note));
-    if (item.tags.length) lines.push('标签 ' + item.tags.map(markdownText).join(' · '));
-    return lines.join('\n\n');
-  });
-  return ['# 摘页', ...sections].join('\n\n') + '\n';
+  return ['# 摘页', ...items.map(formatCitation)].join('\n\n') + '\n';
+}
+
+function fragmentTerm(value) {
+  const text = value.replace(/\s+/gu, ' ').trim().replace(/[\uD800-\uDFFF]/gu, '\uFFFD');
+  return encodeURIComponent(text).replace(/-/gu, '%2D');
+}
+
+export function textFragmentUrl(record) {
+  if (!record?.quote || (!record.prefix && !record.suffix)) return null;
+  try {
+    const url = normalizeUrl(record.url);
+    const quote = fragmentTerm(asText(record.quote, '摘录', LIMITS.quote));
+    const prefix = fragmentTerm(asText(record.prefix ?? '', '定位上下文', LIMITS.context));
+    const suffix = fragmentTerm(asText(record.suffix ?? '', '定位上下文', LIMITS.context));
+    if (!quote || (!prefix && !suffix)) return null;
+    // Keep an ordinary heading fragment, replacing any existing text directive.
+    const base = url.split('#', 1)[0];
+    const hash = (new URL(url).hash.slice(1).split(':~:', 1)[0]);
+    const directive = [prefix && prefix + '-', quote, suffix && '-' + suffix].filter(Boolean).join(',');
+    const location = base + '#' + hash + ':~:text=' + directive;
+    return location.length <= 2048 ? location : null;
+  } catch {
+    return null;
+  }
 }

@@ -1,4 +1,4 @@
-import { exportMarkdown, searchClippings } from './lib/model.mjs';
+import { exportMarkdown, formatCitation, searchClippings, textFragmentUrl } from './lib/model.mjs';
 import { element, message, sourceHost, sourceUrl, syncChanges } from './view.mjs';
 
 const $ = id => document.getElementById(id);
@@ -96,10 +96,10 @@ function renderRecord(record, matchedCount) {
   $('empty-detail').hidden = Boolean(record);
   if (!record) {
     const hasRecords = records.length > 0;
-    $('empty-title').textContent = hasRecords && !matchedCount ? '没有找到摘录' : '留下一段值得回看的原文';
+    $('empty-title').textContent = hasRecords && !matchedCount ? '没有找到摘录' : '引用库还没有资料';
     $('empty-copy').textContent = hasRecords && !matchedCount
       ? '换个关键词，或选择「全部摘录」。'
-      : '选中文字后，右键选择「保存选中文字到摘页」。';
+      : '在网页打开摘页，点「在网页内摘录」。选中文字后，就能在选区旁保存引用。';
     return;
   }
   $('record-title').textContent = record.title;
@@ -110,8 +110,13 @@ function renderRecord(record, matchedCount) {
   if (url) {
     source.href = url.href;
     source.title = url.href;
-    source.textContent = sourceHost(record.url) + ' · 打开原文 ↗';
+    source.textContent = '打开原网页 · ' + sourceHost(record.url) + ' ↗';
   } else source.removeAttribute('href');
+  const location = $('locate-source');
+  const fragment = textFragmentUrl(record);
+  location.hidden = !fragment;
+  if (fragment) location.href = fragment;
+  else location.removeAttribute('href');
   $('record-quote').hidden = !record.quote;
   $('record-quote').textContent = record.quote;
   const draft = drafts.get(record.id);
@@ -232,6 +237,29 @@ function exportVisible() {
   }
 }
 
+async function copyCitation() {
+  const record = activeRecord();
+  if (!record) return;
+  let citation;
+  try {
+    citation = formatCitation(record);
+  } catch {
+    status('无法生成这条引用。', true);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(citation);
+    status('Markdown 引用已复制。');
+  } catch {
+    const output = $('citation-text');
+    const dialog = $('citation-dialog');
+    output.value = citation;
+    dialog.showModal();
+    output.focus();
+    output.select();
+  }
+}
+
 $('search').addEventListener('input', () => render({ soft: true }));
 $('tag-filter').addEventListener('click', event => {
   const option = event.target.closest('[data-tag]');
@@ -251,6 +279,7 @@ $('clippings').addEventListener('click', event => {
 $('detail-form').addEventListener('input', editDraft);
 $('detail-form').addEventListener('submit', save);
 $('export-markdown').addEventListener('click', exportVisible);
+$('copy-citation').addEventListener('click', copyCitation);
 $('delete-record').addEventListener('click', () => {
   if (busy || !activeId) return;
   deleteId = activeId;
